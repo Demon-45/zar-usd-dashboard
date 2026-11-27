@@ -43,7 +43,7 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-DATA = Path(__file__).parent / "data" / "fred_zar_usd_monthly.csv"
+DATA = Path(__file__).parent / "fred_zar_usd_monthly.csv"
 
 
 @st.cache_data
