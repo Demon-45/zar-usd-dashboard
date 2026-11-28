@@ -14,7 +14,10 @@ import streamlit as st
 
 # ------------------------------------------------------------------ setup
 ORANGE = "#e84908"
-TEAL = "#3fb6c6"
+TEAL = "#4ea8ff"  # sky blue
+VIOLET = "#a78bfa"
+MINT = "#34d399"
+PINK = "#f472b6"
 GREY = "#8a93a6"
 GREEN = "#2fbf71"
 RED = "#e5484d"
@@ -43,7 +46,9 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-DATA = Path(__file__).parent / "fred_zar_usd_monthly.csv"
+HERE = Path(__file__).parent
+_candidates = [HERE / "fred_zar_usd_monthly.csv", HERE / "data" / "fred_zar_usd_monthly.csv"]
+DATA = next((p for p in _candidates if p.exists()), _candidates[0])
 
 
 @st.cache_data
@@ -186,7 +191,7 @@ with tab1:
     fig.add_trace(go.Scatter(x=d.index, y=d["S"], name="Actual spot (ZAR/USD)", line=dict(color=ORANGE, width=2.6)))
     fig.add_trace(go.Scatter(x=d.index, y=d["S_ppp"], name="Relative PPP implied spot", line=dict(color=TEAL, width=2, dash="dash")))
     fig.add_trace(go.Scatter(x=d.index, y=d["S_ppp"] * (1 + band / 100), line=dict(width=0), showlegend=False, hoverinfo="skip"))
-    fig.add_trace(go.Scatter(x=d.index, y=d["S_ppp"] * (1 - band / 100), fill="tonexty", fillcolor="rgba(63,182,198,0.10)",
+    fig.add_trace(go.Scatter(x=d.index, y=d["S_ppp"] * (1 - band / 100), fill="tonexty", fillcolor="rgba(78,168,255,0.10)",
                              line=dict(width=0), name=f"Fair-value band (+/-{band:.0f}%)", hoverinfo="skip"))
     fig.update_layout(title="Actual Spot Rate vs PPP Implied Spot Rate")
     fig.update_yaxes(title="ZAR per USD")
@@ -231,7 +236,7 @@ with tab2:
 
     fig = make_subplots(specs=[[{"secondary_y": True}]])
     fig.add_trace(go.Bar(x=dd.index, y=dd["dS_yoy"], name="Annual spot change, % (+ = ZAR depreciation)",
-                         marker_color=np.where(dd["dS_yoy"] >= 0, "rgba(232,73,8,0.75)", "rgba(63,182,198,0.75)")),
+                         marker_color=np.where(dd["dS_yoy"] >= 0, "rgba(232,73,8,0.80)", "rgba(52,211,153,0.80)")),
                   secondary_y=False)
     fig.add_trace(go.Scatter(x=dd.index, y=dd["i_diff"], name="Yield differential (i_ZA - i_US), pp",
                              line=dict(color="#f5f5f5", width=2.4)), secondary_y=True)
@@ -243,8 +248,8 @@ with tab2:
     colA, colB = st.columns(2)
     with colA:
         f3 = go.Figure()
-        f3.add_trace(go.Scatter(x=idx.index, y=idx, name="Uncovered carry index", line=dict(color=ORANGE, width=2.6),
-                                fill="tozeroy", fillcolor="rgba(232,73,8,0.12)"))
+        f3.add_trace(go.Scatter(x=idx.index, y=idx, name="Uncovered carry index", line=dict(color=VIOLET, width=2.6),
+                                fill="tozeroy", fillcolor="rgba(167,139,250,0.14)"))
         f3.add_hline(y=100, line_dash="dot", line_color=GREY)
         f3.update_layout(title="Uncovered Carry Trade Profitability Index (start = 100)")
         st.plotly_chart(layout(f3, 380), width="stretch")
@@ -252,7 +257,7 @@ with tab2:
         u = d.dropna(subset=["dS_fwd12"])
         f4 = go.Figure()
         f4.add_trace(go.Scatter(x=u.index, y=u["uip_exp"], name="UIP expected ZAR depreciation (next 12m)",
-                                line=dict(color=TEAL, width=2)))
+                                line=dict(color=MINT, width=2.4)))
         f4.add_trace(go.Scatter(x=u.index, y=u["dS_fwd12"], name="Realised ZAR depreciation (next 12m)",
                                 line=dict(color=ORANGE, width=2)))
         f4.update_layout(title="UIP Test: Expected vs Realised ZAR Depreciation")
@@ -260,8 +265,8 @@ with tab2:
         st.plotly_chart(layout(f4, 380), width="stretch")
 
     f5 = go.Figure()
-    f5.add_trace(go.Scatter(x=d.index, y=d["fwd_prem"], name="CIP forward premium, % p.a.", line=dict(color=ORANGE, width=2)))
-    f5.add_trace(go.Scatter(x=d.index, y=d["i_diff"], name="Yield differential, pp", line=dict(color=TEAL, width=1.6, dash="dot")))
+    f5.add_trace(go.Scatter(x=d.index, y=d["fwd_prem"], name="CIP forward premium, % p.a.", line=dict(color=PINK, width=2.4)))
+    f5.add_trace(go.Scatter(x=d.index, y=d["i_diff"], name="Yield differential, pp", line=dict(color="#f5f5f5", width=1.4, dash="dot")))
     f5.update_layout(title="Covered Interest Parity: CIP-implied 3m forward premium tracks the yield differential")
     st.plotly_chart(layout(f5, 300), width="stretch")
 
@@ -301,11 +306,11 @@ with tab3:
         xs = np.linspace(f["infl_diff"].min(), f["infl_diff"].max(), 50)
         sc = go.Figure()
         sc.add_trace(go.Scatter(x=f["infl_diff"], y=f["i_diff"], mode="markers", name="Monthly observation",
-                                marker=dict(color=f.index.year, colorscale=[[0, "#3fb6c6"], [0.5, "#f2c14e"], [1, ORANGE]], size=7,
+                                marker=dict(color=f.index.year, colorscale=[[0, "#4ea8ff"], [0.5, "#a78bfa"], [1, ORANGE]], size=7,
                                             opacity=0.85, colorbar=dict(title="Year", thickness=10)),
                                 text=f.index.strftime("%b %Y"),
                                 hovertemplate="%{text}<br>Inflation diff %{x:.2f}<br>Interest diff %{y:.2f}<extra></extra>"))
-        sc.add_trace(go.Scatter(x=xs, y=a + b * xs, name=f"Fitted: y = {a:.2f} + {b:.2f}x", line=dict(color=TEAL, width=2.4)))
+        sc.add_trace(go.Scatter(x=xs, y=a + b * xs, name=f"Fitted: y = {a:.2f} + {b:.2f}x", line=dict(color=MINT, width=2.6)))
         sc.add_trace(go.Scatter(x=xs, y=xs, name="IFE line (slope 1)", line=dict(color=GREY, dash="dot")))
         sc.update_layout(title="Inflation Differential vs Interest Rate Differential", hovermode="closest")
         sc.update_xaxes(title="Inflation differential, pp (pi_ZA - pi_US)")
@@ -320,7 +325,7 @@ with tab3:
         dl.update_yaxes(title_text="Inflation diff (pp)", secondary_y=True, showgrid=False)
         st.plotly_chart(layout(dl, 470), width="stretch")
 
-    rd = go.Figure(go.Bar(x=f.index, y=f["real_diff"], marker_color=np.where(f["real_diff"] >= 0, ORANGE, TEAL)))
+    rd = go.Figure(go.Bar(x=f.index, y=f["real_diff"], marker_color=np.where(f["real_diff"] >= 0, VIOLET, ORANGE)))
     rd.update_layout(title="Real Interest Rate Differential (ZA real rate minus US real rate), pp")
     st.plotly_chart(layout(rd, 300), width="stretch")
 
